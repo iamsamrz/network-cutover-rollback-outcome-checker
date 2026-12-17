@@ -1,0 +1,133 @@
+name: Tests
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.9', '3.14']
+    env:
+      CUTOVER_EVALUATOR: ${{ github.workspace }}/upstream/evaluator/evaluator.py
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Check out network-cutover-check-evaluator
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: iamsamrz/network-cutover-check-evaluator
+          ref: aaed47aaea8abb42d4e46bf53142d44158877d30 # v1.0.0
+          path: upstream/evaluator
+          persist-credentials: false
+      - name: Check out network-cutover-go-no-go
+        if: matrix.python-version == '3.9'
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: iamsamrz/network-cutover-go-no-go
+          ref: 5682496322d43a6a33ebd90e709ed09e15ad5e0e # v1.0.0
+          path: upstream/engine
+          persist-credentials: false
+      - name: Check out network-cutover-evidence-verifier
+        if: matrix.python-version == '3.9'
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: iamsamrz/network-cutover-evidence-verifier
+          ref: f49f5c2308cf10ee2b8c3370fe1f62d28f97acd9 # v1.0.0
+          path: upstream/verifier
+          persist-credentials: false
+      - name: Check out network-cutover-timeline-replayer
+        if: matrix.python-version == '3.9'
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: iamsamrz/network-cutover-timeline-replayer
+          ref: f679df582ee41e37d0874a5ab0193f73244300ed # v1.0.0
+          path: upstream/timeline
+          persist-credentials: false
+      - name: Reproduce the released rollback timeline
+        if: matrix.python-version == '3.9'
+        run: |
+          python upstream/timeline/timeline.py \
+            --timeline upstream/timeline/examples/timeline.json \
+            --rules upstream/timeline/examples/rules.json \
+            --plan upstream/timeline/examples/planner-report.json \
+            --rollback upstream/timeline/examples/rollback-report.json \
+            --evaluator "$CUTOVER_EVALUATOR" --engine upstream/engine/cutover.py \
+            --verifier upstream/verifier/verifier.py > "$RUNNER_TEMP/timeline-report.json"
+          diff -u examples/timeline-report.json "$RUNNER_TEMP/timeline-report.json"
+      - name: Run unit tests
+        if: matrix.python-version == '3.9'
+        run: python -m unittest discover -s tests -v
+      - name: Run unit tests with coverage
+        if: matrix.python-version == '3.14'
+        run: |
+          python -m pip install 'coverage==7.15.4'
+          python -m coverage run -m unittest discover -s tests -v
+          python -m coverage combine
+          python -m coverage json -o coverage.json
+          {
+            echo '### Rollback outcome checker line and branch coverage'
+            echo '~~~text'
+            python -m coverage report -m
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload coverage report
+        if: matrix.python-version == '3.14'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: coverage
+          path: coverage.json
+          if-no-files-found: error
+      - name: Enforce 95% coverage minimum
+        if: matrix.python-version == '3.14'
+        run: |
+          percent=$(jq -er '.totals.percent_covered | numbers' coverage.json)
+          if ! jq -en --argjson percent "$percent" '$percent >= 95' >/dev/null; then
+            echo "::error::Coverage is $percent%, below the 95% minimum."
+            exit 1
+          fi
+          echo "Coverage is $percent%, meeting the 95% minimum."
+
+  publish-coverage:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: tests
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency: coverage-badge
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: coverage
+      - name: Update badge data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          main_sha=$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq '.commit.sha')
+          if [[ "$main_sha" != "$GITHUB_SHA" ]]; then
+            echo 'Skipping badge publication for a superseded commit.'
+            exit 0
+          fi
+
+          badge=$(jq -ce '
+            .totals
+            | select(.percent_covered | type == "number" and . >= 0 and . <= 100)
+            | {schemaVersion: 1, label: "coverage",
+               message: (.percent_covered_display + "%"),
+               color: (if .percent_covered >= 90 then "brightgreen"
+                       elif .percent_covered >= 75 then "yellowgreen"
+                       else "orange" end)}
+          ' coverage.json)
+          file_sha=$(gh api "repos/$GITHUB_REPOSITORY/contents?ref=coverage-badge" --jq '.[] | select(.name == "coverage-badge.json") | .sha')
+          jq -nc --arg badge "$badge" --arg sha "$file_sha" '
+            {branch: "coverage-badge", message: "Update coverage badge", content: (($badge + "\n") | @base64)}
+            + (if $sha == "" then {} else {sha: $sha} end)
+          ' | gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/coverage-badge.json" --input -

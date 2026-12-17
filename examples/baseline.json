@@ -1,0 +1,12 @@
+{
+  "Site A uplink": {
+    "metric": "site-a.uplink",
+    "expected": "up",
+    "max_age_seconds": 120
+  },
+  "Site B routing neighbor": {
+    "metric": "site-b.neighbor",
+    "expected": "established",
+    "max_age_seconds": 120
+  }
+}

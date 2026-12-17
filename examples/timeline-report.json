@@ -1,0 +1,190 @@
+{
+  "decision_changes": [
+    {
+      "at": "2026-12-20T03:31:00+00:00",
+      "from": null,
+      "to": "proceed",
+      "changed_checks": {
+        "Site A uplink": {
+          "before": null,
+          "after": "pass"
+        },
+        "Site B routing neighbor": {
+          "before": null,
+          "after": "pass"
+        }
+      }
+    },
+    {
+      "at": "2026-12-20T03:34:00+00:00",
+      "from": "proceed",
+      "to": "hold",
+      "changed_checks": {
+        "Site B routing neighbor": {
+          "before": "pass",
+          "after": "pending"
+        }
+      }
+    },
+    {
+      "at": "2026-12-20T03:35:00+00:00",
+      "from": "hold",
+      "to": "roll_back",
+      "changed_checks": {
+        "Site B routing neighbor": {
+          "before": "pending",
+          "after": "fail"
+        }
+      }
+    }
+  ],
+  "steps": [
+    {
+      "at": "2026-12-20T03:31:00+00:00",
+      "seconds_to_rollback_cutoff": 240.0,
+      "checks": {
+        "checks": {
+          "Site A uplink": "pass",
+          "Site B routing neighbor": "pass"
+        }
+      },
+      "decision": {
+        "decision": "proceed",
+        "evaluated_at": "2026-12-20T03:31:00+00:00",
+        "rollback_deadline": "2026-12-20T03:35:00+00:00",
+        "reasons": [
+          "All checks passed, the plan fits, and the rollback rehearsal restored the baseline."
+        ]
+      },
+      "verification": {
+        "schema_version": 1,
+        "hash_algorithm": "sha256",
+        "status": "verified",
+        "recorded_decision": "proceed",
+        "replayed_decision": "proceed",
+        "evaluated_at": "2026-12-20T03:31:00+00:00",
+        "differences": [],
+        "files": {
+          "plan": {
+            "name": "planner-report.json",
+            "sha256": "421a88c6894f5a5de7f6ebbf8f886f118f7cef7de14acce6c5902930ecdae6df"
+          },
+          "rollback": {
+            "name": "rollback-report.json",
+            "sha256": "b88a6015d154afdadd32c31b9e7def435930ff4378e307db3017bcda34c296e2"
+          },
+          "checks": {
+            "name": "checks.json",
+            "sha256": "472671db4afb4fba0a2a4b0909085ed9231217ad7f720b9fd5dd46c9b9615b47"
+          },
+          "recorded": {
+            "name": "recorded.json",
+            "sha256": "74976a6f56969ddec7bf5e0196d176611516496fd12d44cf77a996cc3943d153"
+          },
+          "engine": {
+            "name": "engine.py",
+            "sha256": "ebb6570f8e1aa01ea2d75de16f8fb3b6ae9c1ea3a5816d9bd1e25b1692dc45ae"
+          }
+        }
+      }
+    },
+    {
+      "at": "2026-12-20T03:34:00+00:00",
+      "seconds_to_rollback_cutoff": 60.0,
+      "checks": {
+        "checks": {
+          "Site A uplink": "pass",
+          "Site B routing neighbor": "pending"
+        }
+      },
+      "decision": {
+        "decision": "hold",
+        "evaluated_at": "2026-12-20T03:34:00+00:00",
+        "rollback_deadline": "2026-12-20T03:35:00+00:00",
+        "reasons": [
+          "Site B routing neighbor: pending"
+        ]
+      },
+      "verification": {
+        "schema_version": 1,
+        "hash_algorithm": "sha256",
+        "status": "verified",
+        "recorded_decision": "hold",
+        "replayed_decision": "hold",
+        "evaluated_at": "2026-12-20T03:34:00+00:00",
+        "differences": [],
+        "files": {
+          "plan": {
+            "name": "planner-report.json",
+            "sha256": "421a88c6894f5a5de7f6ebbf8f886f118f7cef7de14acce6c5902930ecdae6df"
+          },
+          "rollback": {
+            "name": "rollback-report.json",
+            "sha256": "b88a6015d154afdadd32c31b9e7def435930ff4378e307db3017bcda34c296e2"
+          },
+          "checks": {
+            "name": "checks.json",
+            "sha256": "c7bb8509b21ef7565e098cc5efa2fb0016257cab1546204ce2225f2f5f52bf74"
+          },
+          "recorded": {
+            "name": "recorded.json",
+            "sha256": "97fcd8f731438ba78ec1e2bef1ade5977286dd5b6a0afbf730a77e61112254ed"
+          },
+          "engine": {
+            "name": "engine.py",
+            "sha256": "ebb6570f8e1aa01ea2d75de16f8fb3b6ae9c1ea3a5816d9bd1e25b1692dc45ae"
+          }
+        }
+      }
+    },
+    {
+      "at": "2026-12-20T03:35:00+00:00",
+      "seconds_to_rollback_cutoff": 0.0,
+      "checks": {
+        "checks": {
+          "Site A uplink": "pass",
+          "Site B routing neighbor": "fail"
+        }
+      },
+      "decision": {
+        "decision": "roll_back",
+        "evaluated_at": "2026-12-20T03:35:00+00:00",
+        "rollback_deadline": "2026-12-20T03:35:00+00:00",
+        "reasons": [
+          "Site B routing neighbor: fail"
+        ]
+      },
+      "verification": {
+        "schema_version": 1,
+        "hash_algorithm": "sha256",
+        "status": "verified",
+        "recorded_decision": "roll_back",
+        "replayed_decision": "roll_back",
+        "evaluated_at": "2026-12-20T03:35:00+00:00",
+        "differences": [],
+        "files": {
+          "plan": {
+            "name": "planner-report.json",
+            "sha256": "421a88c6894f5a5de7f6ebbf8f886f118f7cef7de14acce6c5902930ecdae6df"
+          },
+          "rollback": {
+            "name": "rollback-report.json",
+            "sha256": "b88a6015d154afdadd32c31b9e7def435930ff4378e307db3017bcda34c296e2"
+          },
+          "checks": {
+            "name": "checks.json",
+            "sha256": "dcd7f076f29689b8810aa874b41bbd2082417d811c58c339e82cce2064ee5832"
+          },
+          "recorded": {
+            "name": "recorded.json",
+            "sha256": "0d23b1cb7c3a4b8e9aba1c7fb37249bbe166bebe7bd14941e534652377c939a6"
+          },
+          "engine": {
+            "name": "engine.py",
+            "sha256": "ebb6570f8e1aa01ea2d75de16f8fb3b6ae9c1ea3a5816d9bd1e25b1692dc45ae"
+          }
+        }
+      }
+    }
+  ]
+}

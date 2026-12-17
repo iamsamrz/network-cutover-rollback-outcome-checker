@@ -1,0 +1,7 @@
+[run]
+branch = True
+parallel = True
+source = outcome
+
+[report]
+precision = 1
